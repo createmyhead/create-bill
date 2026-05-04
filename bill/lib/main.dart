@@ -7,6 +7,7 @@ import 'services/printer_settings_service.dart';
 import 'services/product_service.dart';
 import 'services/receipt_printer_service.dart';
 import 'services/sale_service.dart';
+import 'services/store_settings_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +17,11 @@ void main() {
   final saleService = SaleService(appDatabase);
   final dataShareService = DataShareService(productService);
   final printerSettingsService = PrinterSettingsService(appDatabase);
-  final receiptPrinterService = ReceiptPrinterService(printerSettingsService);
+  final storeSettingsService = StoreSettingsService(appDatabase);
+  final receiptPrinterService = ReceiptPrinterService(
+    printerSettingsService,
+    storeSettingsService,
+  );
 
   runApp(
     BillApp(
@@ -24,6 +29,7 @@ void main() {
       saleService: saleService,
       dataShareService: dataShareService,
       receiptPrinterService: receiptPrinterService,
+      storeSettingsService: storeSettingsService,
     ),
   );
 }
@@ -35,17 +41,19 @@ class BillApp extends StatelessWidget {
     required this.saleService,
     required this.dataShareService,
     required this.receiptPrinterService,
+    required this.storeSettingsService,
   });
 
   final ProductService productService;
   final SaleService saleService;
   final DataShareService dataShareService;
   final ReceiptPrinterService receiptPrinterService;
+  final StoreSettingsService storeSettingsService;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Tạp hoá local',
+      title: 'Tạp Hóa',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -88,6 +96,7 @@ class BillApp extends StatelessWidget {
         saleService: saleService,
         dataShareService: dataShareService,
         receiptPrinterService: receiptPrinterService,
+        storeSettingsService: storeSettingsService,
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/cart_item.dart';
 import '../models/product.dart';
+import '../models/product_unit_price.dart';
 import '../models/sale_receipt.dart';
 import '../services/product_service.dart';
 import '../services/receipt_printer_service.dart';
@@ -97,11 +98,17 @@ class _SaleScreenState extends State<SaleScreen> {
       return;
     }
 
-    _addProduct(product);
+    await _addProduct(product);
   }
 
-  void _addProduct(Product product) {
-    final index = _items.indexWhere((item) => item.barcode == product.barcode);
+  Future<void> _addProduct(Product product) async {
+    final unit = await _selectProductUnit(product);
+    if (unit == null) {
+      return;
+    }
+
+    final lineKey = '${product.barcode}::${unit.unitName}';
+    final index = _items.indexWhere((item) => item.lineKey == lineKey);
 
     setState(() {
       if (index >= 0) {
@@ -109,9 +116,44 @@ class _SaleScreenState extends State<SaleScreen> {
           quantity: _items[index].quantity + 1,
         );
       } else {
-        _items.add(CartItem.fromProduct(product));
+        _items.add(CartItem.fromProductUnit(product, unit));
       }
     });
+  }
+
+  Future<ProductUnitPrice?> _selectProductUnit(Product product) async {
+    if (product.unitPrices.length == 1) {
+      return product.unitPrices.first;
+    }
+
+    return showDialog<ProductUnitPrice>(
+      context: context,
+      builder: (context) {
+        return SimpleDialog(
+          title: Text(product.name),
+          children: [
+            for (final unit in product.unitPrices)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(unit),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        unit.unitName,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    Text(
+                      formatVnd(unit.price),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _handleProductNotFound(String barcode) async {
@@ -158,7 +200,7 @@ class _SaleScreenState extends State<SaleScreen> {
   }
 
   void _increase(CartItem item) {
-    final index = _items.indexWhere((value) => value.barcode == item.barcode);
+    final index = _items.indexWhere((value) => value.lineKey == item.lineKey);
     if (index < 0) {
       return;
     }
@@ -171,7 +213,7 @@ class _SaleScreenState extends State<SaleScreen> {
   }
 
   void _decrease(CartItem item) {
-    final index = _items.indexWhere((value) => value.barcode == item.barcode);
+    final index = _items.indexWhere((value) => value.lineKey == item.lineKey);
     if (index < 0) {
       return;
     }
@@ -188,7 +230,7 @@ class _SaleScreenState extends State<SaleScreen> {
 
   void _remove(CartItem item) {
     setState(() {
-      _items.removeWhere((value) => value.barcode == item.barcode);
+      _items.removeWhere((value) => value.lineKey == item.lineKey);
     });
   }
 
@@ -347,6 +389,14 @@ class _SaleScreenState extends State<SaleScreen> {
                                           Text(
                                             item.barcode,
                                             style: textTheme.bodySmall,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Đơn vị: ${item.unitName}',
+                                            style: textTheme.bodySmall
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                           ),
                                         ],
                                       ),

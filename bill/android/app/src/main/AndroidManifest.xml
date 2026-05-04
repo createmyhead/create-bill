@@ -10,7 +10,7 @@
         android:usesPermissionFlags="neverForLocation" />
 
     <application
-        android:label="Tạp hoá local"
+        android:label="Tạp Hóa"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

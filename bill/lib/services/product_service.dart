@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/data_import_result.dart';
 import '../models/product.dart';
+import '../models/product_unit_price.dart';
 import 'app_database.dart';
 
 class ProductService {
@@ -19,7 +20,7 @@ class ProductService {
 
     final byBarcode = <String, Product>{};
     for (final row in rows) {
-      final product = Product.fromMap(row);
+      final product = await _attachUnitPrices(db, Product.fromMap(row));
       byBarcode.putIfAbsent(product.barcode, () => product);
     }
 
@@ -46,10 +47,11 @@ class ProductService {
   Future<Product> createProduct({
     required String barcode,
     required String name,
-    required int price,
+    required List<ProductUnitPrice> unitPrices,
   }) async {
     final normalizedBarcode = Product.normalizeBarcode(barcode);
-    _validateProductInput(normalizedBarcode, name, price);
+    final normalizedUnits = _normalizeUnitPrices(unitPrices);
+    _validateProductInput(normalizedBarcode, name, normalizedUnits);
 
     final now = DateTime.now();
     final db = await _appDatabase.database;
@@ -60,58 +62,67 @@ class ProductService {
         id: existing.id!,
         barcode: normalizedBarcode,
         name: name,
-        price: price,
+        unitPrices: normalizedUnits,
       );
     }
 
     final product = Product(
       barcode: normalizedBarcode,
       name: name.trim(),
-      price: price,
+      unitPrices: normalizedUnits,
       createdAt: now,
       updatedAt: now,
     );
-    final id = await db.insert('products', product.toMap());
-    return product.copyWith(id: id);
+
+    return db.transaction((txn) async {
+      final id = await txn.insert('products', product.toMap());
+      await _replaceUnitPrices(txn, id, normalizedUnits, now);
+      return product.copyWith(id: id);
+    });
   }
 
   Future<Product> updateProduct({
     required int id,
     required String barcode,
     required String name,
-    required int price,
+    required List<ProductUnitPrice> unitPrices,
   }) async {
     final normalizedBarcode = Product.normalizeBarcode(barcode);
-    _validateProductInput(normalizedBarcode, name, price);
+    final normalizedUnits = _normalizeUnitPrices(unitPrices);
+    _validateProductInput(normalizedBarcode, name, normalizedUnits);
 
     final db = await _appDatabase.database;
-    final rows = await db.query(
-      'products',
-      where: 'id = ?',
-      whereArgs: <Object?>[id],
-      limit: 1,
-    );
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        'products',
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
 
-    if (rows.isEmpty) {
-      throw StateError('San pham khong ton tai');
-    }
+      if (rows.isEmpty) {
+        throw StateError('San pham khong ton tai');
+      }
 
-    final current = Product.fromMap(rows.first);
-    final updated = current.copyWith(
-      barcode: normalizedBarcode,
-      name: name.trim(),
-      price: price,
-      updatedAt: DateTime.now(),
-      isActive: true,
-    );
+      final now = DateTime.now();
+      final current = Product.fromMap(rows.first);
+      final updated = current.copyWith(
+        barcode: normalizedBarcode,
+        name: name.trim(),
+        unitPrices: normalizedUnits,
+        updatedAt: now,
+        isActive: true,
+      );
 
-    await db.update(
-      'products',
-      updated.toMap(),
-      where: 'id = ?',
-      whereArgs: <Object?>[id],
-    );
-    return updated;
+      await txn.update(
+        'products',
+        updated.toMap(),
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+      await _replaceUnitPrices(txn, id, normalizedUnits, now);
+      return updated;
+    });
   }
 
   Future<void> deleteProduct(int id) async {
@@ -135,9 +146,11 @@ class ProductService {
     final latestImportedByBarcode = <String, Product>{};
 
     for (final product in importedProducts) {
+      final normalizedUnits = _normalizeUnitPrices(product.unitPrices);
       final normalized = product.copyWith(
         barcode: Product.normalizeBarcode(product.barcode),
         name: product.name.trim(),
+        unitPrices: normalizedUnits,
         isActive: true,
       );
 
@@ -161,13 +174,25 @@ class ProductService {
         final local = await _findLatestProductByBarcode(txn, incoming.barcode);
 
         if (local == null) {
-          await txn.insert('products', incoming.toMap());
+          final id = await txn.insert('products', incoming.toMap());
+          await _replaceUnitPrices(
+            txn,
+            id,
+            incoming.unitPrices,
+            DateTime.now(),
+          );
           added++;
           continue;
         }
 
         if (_incomingWins(incoming, local, false)) {
-          await txn.insert('products', incoming.toMap());
+          final id = await txn.insert('products', incoming.toMap());
+          await _replaceUnitPrices(
+            txn,
+            id,
+            incoming.unitPrices,
+            DateTime.now(),
+          );
           updated++;
         } else {
           skipped++;
@@ -204,7 +229,83 @@ class ProductService {
     if (rows.isEmpty) {
       return null;
     }
-    return Product.fromMap(rows.first);
+    return _attachUnitPrices(executor, Product.fromMap(rows.first));
+  }
+
+  Future<Product> _attachUnitPrices(
+    DatabaseExecutor executor,
+    Product product,
+  ) async {
+    final productId = product.id;
+    if (productId == null) {
+      return product;
+    }
+
+    final rows = await executor.query(
+      'product_unit_prices',
+      where: 'product_id = ?',
+      whereArgs: <Object?>[productId],
+      orderBy: 'sort_order ASC, id ASC',
+    );
+
+    if (rows.isEmpty) {
+      return product;
+    }
+
+    return product.copyWith(
+      unitPrices: rows.map(ProductUnitPrice.fromMap).toList(),
+    );
+  }
+
+  Future<void> _replaceUnitPrices(
+    DatabaseExecutor executor,
+    int productId,
+    List<ProductUnitPrice> unitPrices,
+    DateTime timestamp,
+  ) async {
+    await executor.delete(
+      'product_unit_prices',
+      where: 'product_id = ?',
+      whereArgs: <Object?>[productId],
+    );
+
+    for (var index = 0; index < unitPrices.length; index++) {
+      final unit = unitPrices[index].copyWith(sortOrder: index);
+      final map = unit.toMap(productId)
+        ..['created_at'] = timestamp.toIso8601String()
+        ..['updated_at'] = timestamp.toIso8601String();
+      await executor.insert('product_unit_prices', map);
+    }
+  }
+
+  List<ProductUnitPrice> _normalizeUnitPrices(
+    List<ProductUnitPrice> unitPrices,
+  ) {
+    final normalized = <ProductUnitPrice>[];
+    final seen = <String>{};
+
+    for (final unit in unitPrices) {
+      final unitName = unit.unitName.trim();
+      if (unitName.isEmpty || unit.price < 0) {
+        continue;
+      }
+
+      final key = unitName.toLowerCase();
+      if (seen.contains(key)) {
+        continue;
+      }
+
+      seen.add(key);
+      normalized.add(
+        ProductUnitPrice(
+          unitName: unitName,
+          price: unit.price,
+          sortOrder: normalized.length,
+        ),
+      );
+    }
+
+    return normalized;
   }
 
   bool _incomingWins(Product incoming, Product current, bool allowEqual) {
@@ -224,18 +325,25 @@ class ProductService {
   bool _isValidImportedProduct(Product product) {
     return product.barcode.isNotEmpty &&
         product.name.trim().isNotEmpty &&
-        product.price >= 0;
+        product.unitPrices.isNotEmpty &&
+        product.unitPrices.every((unit) {
+          return unit.unitName.trim().isNotEmpty && unit.price >= 0;
+        });
   }
 
-  void _validateProductInput(String barcode, String name, int price) {
+  void _validateProductInput(
+    String barcode,
+    String name,
+    List<ProductUnitPrice> unitPrices,
+  ) {
     if (barcode.isEmpty) {
       throw ArgumentError('Ma vach khong duoc rong');
     }
     if (name.trim().isEmpty) {
       throw ArgumentError('Ten san pham khong duoc rong');
     }
-    if (price < 0) {
-      throw ArgumentError('Gia san pham khong hop le');
+    if (unitPrices.isEmpty) {
+      throw ArgumentError('Can it nhat mot don vi gia');
     }
   }
 }

@@ -9,6 +9,7 @@ import '../models/printer_settings.dart';
 import '../models/sale_receipt.dart';
 import 'esc_pos_receipt_encoder.dart';
 import 'printer_settings_service.dart';
+import 'store_settings_service.dart';
 
 class ReceiptPrinterException implements Exception {
   const ReceiptPrinterException(this.message);
@@ -20,9 +21,10 @@ class ReceiptPrinterException implements Exception {
 }
 
 class ReceiptPrinterService {
-  ReceiptPrinterService(this._settingsService);
+  ReceiptPrinterService(this._settingsService, this._storeSettingsService);
 
   final PrinterSettingsService _settingsService;
+  final StoreSettingsService _storeSettingsService;
 
   Future<PrinterSettings> getSettings() => _settingsService.getSettings();
 
@@ -55,15 +57,21 @@ class ReceiptPrinterService {
 
   Future<void> printReceipt(SaleReceipt receipt) async {
     final settings = await _settingsService.getSettings();
+    final storeSettings = await _storeSettingsService.getSettings();
     final bytes = EscPosReceiptEncoder(
       settings: settings,
+      storeName: storeSettings.displayTitle,
     ).encodeReceipt(receipt);
     await _printBytes(bytes, settings);
   }
 
   Future<void> printTestReceipt() async {
     final settings = await _settingsService.getSettings();
-    final bytes = EscPosReceiptEncoder(settings: settings).encodeTestReceipt();
+    final storeSettings = await _storeSettingsService.getSettings();
+    final bytes = EscPosReceiptEncoder(
+      settings: settings,
+      storeName: storeSettings.displayTitle,
+    ).encodeTestReceipt();
     await _printBytes(bytes, settings);
   }
 

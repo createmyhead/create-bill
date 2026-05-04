@@ -1,9 +1,11 @@
+import 'product_unit_price.dart';
+
 class Product {
   const Product({
     this.id,
     required this.barcode,
     required this.name,
-    required this.price,
+    required this.unitPrices,
     required this.createdAt,
     required this.updatedAt,
     this.isActive = true,
@@ -12,10 +14,22 @@ class Product {
   final int? id;
   final String barcode;
   final String name;
-  final int price;
+  final List<ProductUnitPrice> unitPrices;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isActive;
+
+  int get price => defaultUnitPrice.price;
+
+  ProductUnitPrice get defaultUnitPrice {
+    if (unitPrices.isEmpty) {
+      return const ProductUnitPrice(
+        unitName: ProductUnitPrice.defaultUnitName,
+        price: 0,
+      );
+    }
+    return unitPrices.first;
+  }
 
   static String normalizeBarcode(String value) => value.trim();
 
@@ -23,7 +37,7 @@ class Product {
     int? id,
     String? barcode,
     String? name,
-    int? price,
+    List<ProductUnitPrice>? unitPrices,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool? isActive,
@@ -32,7 +46,7 @@ class Product {
       id: id ?? this.id,
       barcode: barcode ?? this.barcode,
       name: name ?? this.name,
-      price: price ?? this.price,
+      unitPrices: unitPrices ?? this.unitPrices,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isActive: isActive ?? this.isActive,
@@ -40,11 +54,18 @@ class Product {
   }
 
   factory Product.fromMap(Map<String, Object?> map) {
+    final legacyPrice = map['price'] as int? ?? 0;
     return Product(
       id: map['id'] as int?,
       barcode: map['barcode'] as String,
       name: map['name'] as String,
-      price: map['price'] as int,
+      unitPrices: <ProductUnitPrice>[
+        ProductUnitPrice(
+          productId: map['id'] as int?,
+          unitName: ProductUnitPrice.defaultUnitName,
+          price: legacyPrice,
+        ),
+      ],
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
       isActive: (map['is_active'] as int) == 1,
@@ -66,11 +87,11 @@ class Product {
   factory Product.fromShareJson(Map<String, Object?> json) {
     final barcode = normalizeBarcode('${json['barcode'] ?? ''}');
     final name = '${json['name'] ?? ''}'.trim();
-    final price = _parsePrice(json['price']);
     final createdAt = _parseDate(json['createdAt'] ?? json['created_at']);
     final updatedAt = _parseDate(
       json['updatedAt'] ?? json['updated_at'] ?? json['createdAt'],
     );
+    final unitPrices = _parseUnitPrices(json);
 
     if (barcode.isEmpty) {
       throw const FormatException('Ma vach khong hop le');
@@ -78,14 +99,14 @@ class Product {
     if (name.isEmpty) {
       throw const FormatException('Ten san pham khong hop le');
     }
-    if (price < 0) {
-      throw const FormatException('Gia san pham khong hop le');
+    if (unitPrices.isEmpty) {
+      throw const FormatException('San pham can it nhat mot don vi gia');
     }
 
     return Product(
       barcode: barcode,
       name: name,
-      price: price,
+      unitPrices: unitPrices,
       createdAt: createdAt,
       updatedAt: updatedAt,
       isActive: json['isActive'] is bool ? json['isActive'] as bool : true,
@@ -97,10 +118,40 @@ class Product {
       'barcode': barcode,
       'name': name,
       'price': price,
+      'unitPrices': unitPrices.map((unit) => unit.toShareJson()).toList(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'isActive': isActive,
     };
+  }
+
+  static List<ProductUnitPrice> _parseUnitPrices(Map<String, Object?> json) {
+    final rawUnits = json['unitPrices'] ?? json['unit_prices'];
+    final units = <ProductUnitPrice>[];
+
+    if (rawUnits is List) {
+      for (final rawUnit in rawUnits) {
+        if (rawUnit is! Map) {
+          continue;
+        }
+        units.add(
+          ProductUnitPrice.fromShareJson(Map<String, Object?>.from(rawUnit)),
+        );
+      }
+    }
+
+    if (units.isNotEmpty) {
+      units.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      return units;
+    }
+
+    final legacyPrice = _parsePrice(json['price']);
+    return <ProductUnitPrice>[
+      ProductUnitPrice(
+        unitName: ProductUnitPrice.defaultUnitName,
+        price: legacyPrice,
+      ),
+    ];
   }
 
   static int _parsePrice(Object? value) {

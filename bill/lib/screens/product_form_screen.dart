@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
+import '../models/product_unit_price.dart';
 import '../services/product_service.dart';
 import '../utils/formatters.dart';
 import 'scanner_screen.dart';
@@ -25,7 +26,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _barcodeController;
   late final TextEditingController _nameController;
-  late final TextEditingController _priceController;
+  final List<_UnitPriceControllers> _unitRows = <_UnitPriceControllers>[];
   bool _saving = false;
 
   bool get _isEditing => widget.product != null;
@@ -38,16 +39,34 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       text: product?.barcode ?? widget.initialBarcode ?? '',
     );
     _nameController = TextEditingController(text: product?.name ?? '');
-    _priceController = TextEditingController(
-      text: product == null ? '' : product.price.toString(),
-    );
+
+    final units = product?.unitPrices;
+    if (units == null || units.isEmpty) {
+      _unitRows.add(
+        _UnitPriceControllers(
+          unitName: ProductUnitPrice.defaultUnitName,
+          price: '',
+        ),
+      );
+    } else {
+      for (final unit in units) {
+        _unitRows.add(
+          _UnitPriceControllers(
+            unitName: unit.unitName,
+            price: unit.price.toString(),
+          ),
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
     _barcodeController.dispose();
     _nameController.dispose();
-    _priceController.dispose();
+    for (final row in _unitRows) {
+      row.dispose();
+    }
     super.dispose();
   }
 
@@ -63,8 +82,65 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     }
   }
 
+  void _addUnitRow() {
+    setState(() {
+      _unitRows.add(_UnitPriceControllers(unitName: '', price: ''));
+    });
+  }
+
+  void _removeUnitRow(int index) {
+    if (_unitRows.length == 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sản phẩm cần ít nhất một đơn vị giá')),
+      );
+      return;
+    }
+
+    setState(() {
+      final row = _unitRows.removeAt(index);
+      row.dispose();
+    });
+  }
+
+  List<ProductUnitPrice>? _collectUnitPrices() {
+    final units = <ProductUnitPrice>[];
+    final seen = <String>{};
+
+    for (final row in _unitRows) {
+      final unitName = row.unitController.text.trim();
+      final price = int.tryParse(row.priceController.text.trim());
+      if (unitName.isEmpty || price == null || price < 0) {
+        return null;
+      }
+
+      final key = unitName.toLowerCase();
+      if (seen.contains(key)) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Đơn vị "$unitName" bị trùng')));
+        return null;
+      }
+
+      seen.add(key);
+      units.add(
+        ProductUnitPrice(
+          unitName: unitName,
+          price: price,
+          sortOrder: units.length,
+        ),
+      );
+    }
+
+    return units;
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final unitPrices = _collectUnitPrices();
+    if (unitPrices == null) {
       return;
     }
 
@@ -73,14 +149,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     try {
       final barcode = _barcodeController.text.trim();
       final name = _nameController.text.trim();
-      final price = int.parse(_priceController.text.trim());
 
       if (_isEditing) {
         await widget.productService.updateProduct(
           id: widget.product!.id!,
           barcode: barcode,
           name: name,
-          price: price,
+          unitPrices: unitPrices,
         );
       } else {
         final existing = await widget.productService.findLatestProductByBarcode(
@@ -91,10 +166,16 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           final shouldUpdate = await showDialog<bool>(
             context: context,
             builder: (context) {
+              final unitLines = existing.unitPrices
+                  .map((unit) {
+                    return '${unit.unitName}: ${formatVnd(unit.price)}';
+                  })
+                  .join('\n');
+
               return AlertDialog(
                 title: const Text('Mã vạch/QR đã có'),
                 content: Text(
-                  '${existing.name}\n${formatVnd(existing.price)}\n\n'
+                  '${existing.name}\n$unitLines\n\n'
                   'Bạn muốn cập nhật sản phẩm này không?',
                 ),
                 actions: [
@@ -119,13 +200,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             id: existing.id!,
             barcode: barcode,
             name: name,
-            price: price,
+            unitPrices: unitPrices,
           );
         } else {
           await widget.productService.createProduct(
             barcode: barcode,
             name: name,
-            price: price,
+            unitPrices: unitPrices,
           );
         }
       }
@@ -195,27 +276,34 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _priceController,
-                decoration: const InputDecoration(
-                  labelText: 'Giá bán',
-                  prefixIcon: Icon(Icons.payments_outlined),
-                  suffixText: 'VND',
-                ),
-                keyboardType: TextInputType.number,
-                validator: (value) {
-                  final price = int.tryParse(value?.trim() ?? '');
-                  if (price == null) {
-                    return 'Nhập giá bằng số';
-                  }
-                  if (price < 0) {
-                    return 'Giá không được âm';
-                  }
-                  return null;
-                },
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Giá theo đơn vị',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: 'Thêm đơn vị',
+                    onPressed: _addUnitRow,
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 8),
+              for (var index = 0; index < _unitRows.length; index++) ...[
+                _UnitPriceRow(
+                  row: _unitRows[index],
+                  canRemove: _unitRows.length > 1,
+                  onRemove: () => _removeUnitRow(index),
+                ),
+                const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 10),
               FilledButton.icon(
                 onPressed: _saving ? null : _save,
                 icon: _saving
@@ -228,6 +316,97 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UnitPriceControllers {
+  _UnitPriceControllers({required String unitName, required String price})
+    : unitController = TextEditingController(text: unitName),
+      priceController = TextEditingController(text: price);
+
+  final TextEditingController unitController;
+  final TextEditingController priceController;
+
+  void dispose() {
+    unitController.dispose();
+    priceController.dispose();
+  }
+}
+
+class _UnitPriceRow extends StatelessWidget {
+  const _UnitPriceRow({
+    required this.row,
+    required this.canRemove,
+    required this.onRemove,
+  });
+
+  final _UnitPriceControllers row;
+  final bool canRemove;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 5,
+              child: TextFormField(
+                controller: row.unitController,
+                decoration: const InputDecoration(
+                  labelText: 'Đơn vị',
+                  hintText: 'Lon, lốc, thùng',
+                  prefixIcon: Icon(Icons.category_outlined),
+                ),
+                textInputAction: TextInputAction.next,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Nhập đơn vị';
+                  }
+                  return null;
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 4,
+              child: TextFormField(
+                controller: row.priceController,
+                decoration: const InputDecoration(
+                  labelText: 'Giá',
+                  suffixText: 'VND',
+                ),
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  final price = int.tryParse(value?.trim() ?? '');
+                  if (price == null) {
+                    return 'Nhập số';
+                  }
+                  if (price < 0) {
+                    return 'Không âm';
+                  }
+                  return null;
+                },
+              ),
+            ),
+            const SizedBox(width: 6),
+            IconButton(
+              tooltip: 'Xóa đơn vị',
+              onPressed: canRemove ? onRemove : null,
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ],
         ),
       ),
     );

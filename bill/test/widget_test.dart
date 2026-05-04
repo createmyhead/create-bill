@@ -23,6 +23,7 @@ void main() {
           productId: 1,
           barcode: '8930000000000',
           name: 'Sữa hộp',
+          unitName: 'Hộp',
           unitPrice: 15000,
           quantity: 1,
         ),

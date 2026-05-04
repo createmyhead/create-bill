@@ -150,11 +150,16 @@ class ProductsScreenState extends State<ProductsScreen> {
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final product = products[index];
+                        final unitLines = product.unitPrices
+                            .map((unit) {
+                              return '${unit.unitName}: ${formatVnd(unit.price)}';
+                            })
+                            .join('\n');
                         return Card(
                           child: ListTile(
                             title: Text(product.name),
                             subtitle: Text(
-                              '${product.barcode}\nTạo: '
+                              '${product.barcode}\n$unitLines\nTạo: '
                               '${formatDateTime(product.createdAt)}',
                             ),
                             isThreeLine: true,

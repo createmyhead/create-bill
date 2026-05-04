@@ -6,9 +6,10 @@ import '../models/sale_receipt.dart';
 import '../utils/formatters.dart';
 
 class EscPosReceiptEncoder {
-  EscPosReceiptEncoder({required this.settings});
+  EscPosReceiptEncoder({required this.settings, this.storeName = 'Tạp Hóa'});
 
   final PrinterSettings settings;
+  final String storeName;
 
   late final int _width = settings.paperWidthChars.clamp(32, 48).toInt();
   final List<int> _bytes = <int>[];
@@ -21,7 +22,7 @@ class EscPosReceiptEncoder {
     _align(1);
     _bold(true);
     _size(0x11);
-    _line('TAP HOA LOCAL');
+    _line(storeName.toUpperCase());
     _size(0x00);
     _bold(false);
     _line('HOA DON BAN HANG');
@@ -62,6 +63,7 @@ class EscPosReceiptEncoder {
           productId: null,
           barcode: '8930000000000',
           name: 'San pham test',
+          unitName: 'Hop',
           unitPrice: 12000,
           quantity: 1,
         ),
@@ -75,7 +77,9 @@ class EscPosReceiptEncoder {
       _line(nameLine);
     }
 
-    final left = '${item.quantity} x ${_money(item.unitPrice)}';
+    final left =
+        '${item.quantity} ${_sanitize(item.unitName)} x '
+        '${_money(item.unitPrice)}';
     _line(_twoColumns(left, _money(item.lineTotal)));
   }
 

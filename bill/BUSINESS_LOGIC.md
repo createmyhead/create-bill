@@ -7,8 +7,10 @@ Ung dung Android chay local tren dien thoai, dung cho cua hang tap hoa nho de:
 - Nhap thong tin san pham bang ma vach.
 - Nhap thong tin san pham bang QR code.
 - Luu ten san pham va gia tien vao local storage cua thiet bi.
+- Luu nhieu muc gia theo don vi ban cua cung mot san pham, vi du `hop`, `loc`, `thung`.
+- Nhap va luu ten tap hoa de hien thi ten cua hang trong app va tren hoa don.
 - Khi ban hang, quet ma vach hoac QR code de tim san pham.
-- Hien thi ten san pham va gia ban tu du lieu da luu.
+- Hien thi ten san pham, cho chon don vi ban va lay dung gia cua don vi do.
 - Chia se file data san pham cho nguoi dung khac dang cai app.
 - Hoat dong duoc khi khong co internet.
 
@@ -23,12 +25,14 @@ Trong phien ban dau, ung dung tap trung vao:
 - Sua thong tin san pham.
 - Tim san pham bang ma vach hoac QR code.
 - Quet ma vach hoac QR code khi ban hang.
+- Quan ly gia ban theo don vi cua san pham.
 - Tao danh sach san pham trong don hang hien tai.
 - Tinh tong tien don hang.
 - Xuat file data san pham tu may hien tai.
 - Nhap file data san pham tu nguoi dung khac.
 - Gop du lieu san pham khi trung ma vach.
 - In hoa don ban hang bang may in nhiet ESC/POS qua WiFi hoac Bluetooth.
+- Cau hinh ten tap hoa hien thi dang `Tap Hoa <Ten moi nhap>`.
 
 Chua xu ly:
 
@@ -47,9 +51,10 @@ Nguoi dung co the:
 
 - Quet ma vach/QR tren bao bi san pham.
 - Nhap ten san pham.
-- Nhap gia ban.
+- Nhap mot hoac nhieu don vi ban va gia tuong ung.
 - Luu san pham vao may.
 - Quet san pham khi ban hang.
+- Chon don vi ban khi san pham co nhieu muc gia.
 - Xem tong tien can thu.
 - Chia se file data san pham cho nguoi dung khac.
 - Nhan va nhap file data san pham tu nguoi dung khac.
@@ -65,7 +70,8 @@ San pham la du lieu cot loi cua ung dung.
 | id | String/Integer | Co | Ma dinh danh noi bo cua san pham |
 | barcode | String | Co | Ma nhan dien san pham, co the la ma vach 1D hoac QR |
 | name | String | Co | Ten san pham |
-| price | Integer/Decimal | Co | Gia ban cua san pham |
+| price | Integer/Decimal | Co | Gia mac dinh cua san pham, lay tu don vi dau tien |
+| unitPrices | List<ProductUnitPrice> | Co | Danh sach gia theo tung don vi ban |
 | createdAt | DateTime | Co | Thoi diem tao san pham |
 | updatedAt | DateTime | Co | Thoi diem cap nhat gan nhat |
 | isActive | Boolean | Co | Trang thai san pham con su dung hay khong |
@@ -73,14 +79,35 @@ San pham la du lieu cot loi cua ung dung.
 Quy tac:
 
 - Ve mat hien thi va ban hang, moi `barcode` chi nen dai dien cho mot san pham hien hanh.
-- Khi nhap file data neu co nhieu item cung `barcode`, ban ghi co `createdAt` moi hon la ban ghi thang; `name` va `price` lay tu ban ghi do.
+- Khi nhap file data neu co nhieu item cung `barcode`, ban ghi co `createdAt` moi hon la ban ghi thang; `name` va `unitPrices` lay tu ban ghi do.
 - Neu local storage tam thoi co nhieu dong cung `barcode`, moi truy van san pham phai lay dong co `createdAt` moi nhat trong nhom `barcode`.
 - QR code co the chua chu, so, URL hoac ky tu dac biet; vi vay `barcode` luon phai luu bang `String`, khong ep kieu so.
 - `name` khong duoc rong.
-- `price` phai lon hon hoac bang 0.
+- San pham phai co it nhat mot don vi gia.
+- Gia cua moi don vi phai lon hon hoac bang 0.
+- Ten don vi trong cung mot san pham khong duoc trung nhau.
 - Neu san pham bi xoa, nen dung xoa mem bang `isActive = false` de tranh mat lich su ban hang sau nay.
 
-### 4.2. CartItem
+### 4.2. ProductUnitPrice
+
+Gia ban theo don vi cua san pham.
+
+| Truong | Kieu du lieu | Bat buoc | Mo ta |
+| --- | --- | --- | --- |
+| id | String/Integer | Co | Ma dinh danh noi bo |
+| productId | String/Integer | Co | Id san pham |
+| unitName | String | Co | Ten don vi, vi du `hop`, `loc`, `thung` |
+| price | Integer/Decimal | Co | Gia ban cua don vi do |
+| sortOrder | Integer | Co | Thu tu hien thi |
+
+Quy tac:
+
+- Moi san pham phai co it nhat mot `ProductUnitPrice`.
+- Trong cung mot san pham, `unitName` khong duoc trung nhau.
+- Gia theo don vi luu bang so nguyen VND.
+- Don vi dau tien duoc xem la gia mac dinh khi can hien thi nhanh.
+
+### 4.3. CartItem
 
 San pham trong don hang tam thoi khi ban hang.
 
@@ -89,6 +116,7 @@ San pham trong don hang tam thoi khi ban hang.
 | productId | String/Integer | Co | Id san pham |
 | barcode | String | Co | Ma vach san pham |
 | name | String | Co | Ten san pham tai thoi diem ban |
+| unitName | String | Co | Don vi ban tai thoi diem ban |
 | unitPrice | Integer/Decimal | Co | Gia ban tai thoi diem ban |
 | quantity | Integer | Co | So luong |
 | lineTotal | Integer/Decimal | Co | Thanh tien |
@@ -96,10 +124,11 @@ San pham trong don hang tam thoi khi ban hang.
 Quy tac:
 
 - `quantity` mac dinh la 1 khi quet san pham lan dau.
-- Neu quet lai san pham da co trong don hang, tang `quantity` them 1.
+- Neu quet lai san pham cung don vi da co trong don hang, tang `quantity` them 1.
+- Neu cung san pham nhung khac don vi, tao dong gio hang rieng.
 - `lineTotal = unitPrice * quantity`.
 
-### 4.3. Sale
+### 4.4. Sale
 
 Don hang da hoan tat.
 
@@ -112,7 +141,23 @@ Don hang da hoan tat.
 
 Trong phien ban dau, co the chua can luu lich su `Sale`. Neu can xem lai don hang, nen luu them bang/collection `sales`.
 
-### 4.4. PrinterSettings
+### 4.5. StoreSettings
+
+Cau hinh ten tap hoa luu local tren thiet bi.
+
+| Truong | Kieu du lieu | Bat buoc | Mo ta |
+| --- | --- | --- | --- |
+| shopName | String | Khong | Ten rieng cua tap hoa do nguoi dung nhap |
+| updatedAt | DateTime | Co | Thoi diem cap nhat gan nhat |
+
+Quy tac:
+
+- Neu `shopName` rong, app hien `Tap Hoa`.
+- Neu `shopName` co gia tri, app hien `Tap Hoa <shopName>`.
+- Ten nay duoc dung tren thanh tieu de app va tren hoa don in.
+- Ten nay chi luu local tren thiet bi.
+
+### 4.6. PrinterSettings
 
 Cau hinh may in hoa don luu local tren thiet bi.
 
@@ -134,7 +179,7 @@ Quy tac:
 - Hoa don nen duoc render thanh ESC/POS bytes truoc khi gui den may in.
 - Ten san pham tieng Viet nen duoc bo dau khi in text ESC/POS de tuong thich voi nhieu may in nhiet pho thong.
 
-### 4.5. DataShareFile
+### 4.7. DataShareFile
 
 File data dung de chia se danh sach san pham giua cac thiet bi dang cai app.
 
@@ -175,7 +220,7 @@ Khuyen nghi cho app nay:
 
 ### 6.1. Mo ta
 
-Nguoi dung them san pham moi bang cach quet ma vach/QR, nhap ten va gia tien.
+Nguoi dung them san pham moi bang cach quet ma vach/QR, nhap ten va danh sach gia theo don vi.
 
 ### 6.2. Cac buoc xu ly
 
@@ -185,7 +230,7 @@ Nguoi dung them san pham moi bang cach quet ma vach/QR, nhap ten va gia tien.
 4. Neu ma vach chua ton tai, hien form nhap:
    - Ma vach.
    - Ten san pham.
-   - Gia ban.
+   - Danh sach don vi va gia ban, vi du `hop`, `loc`, `thung`.
 5. Nguoi dung nhap thong tin va bam luu.
 6. Ung dung validate du lieu.
 7. Neu hop le, luu san pham vao local storage.
@@ -198,8 +243,11 @@ Khi luu san pham:
 - Ma vach khong duoc rong.
 - Neu ma vach da ton tai, khong tao moi truc tiep; hien san pham da co va cho phep sua/cap nhat.
 - Ten san pham khong duoc rong.
-- Gia ban phai la so.
-- Gia ban phai lon hon hoac bang 0.
+- Phai co it nhat mot don vi gia.
+- Ten don vi khong duoc rong.
+- Ten don vi khong duoc trung nhau trong cung san pham.
+- Gia cua moi don vi phai la so.
+- Gia cua moi don vi phai lon hon hoac bang 0.
 
 ### 6.4. Truong hop ngoai le
 
@@ -214,13 +262,13 @@ Khi luu san pham:
 
 ### 7.1. Mo ta
 
-Nguoi dung co the cap nhat ten hoac gia san pham da luu.
+Nguoi dung co the cap nhat ten san pham hoac danh sach gia theo don vi cua san pham da luu.
 
 ### 7.2. Cac buoc xu ly
 
 1. Nguoi dung tim san pham bang ma vach hoac ten.
 2. Ung dung hien thong tin san pham.
-3. Nguoi dung sua ten hoac gia.
+3. Nguoi dung sua ten, them/xoa don vi, hoac sua gia theo don vi.
 4. Ung dung validate du lieu.
 5. Neu hop le, cap nhat san pham trong local storage.
 6. Cap nhat `updatedAt`.
@@ -229,7 +277,7 @@ Nguoi dung co the cap nhat ten hoac gia san pham da luu.
 
 - Khong nen cho sua `barcode` neu khong can thiet.
 - Neu cho sua `barcode`, ma vach moi khong duoc trung voi san pham hien hanh khac; neu trung, ap dung luong sua/merge thay vi tao ban ghi moi cho nguoi dung.
-- Gia moi chi ap dung cho cac lan ban sau.
+- Gia theo don vi moi chi ap dung cho cac lan ban sau.
 - Don hang da ban truoc do neu co luu lich su thi giu gia tai thoi diem ban.
 
 ## 8. Luong nghiep vu: Ban hang bang quet ma vach
@@ -245,9 +293,10 @@ Nguoi dung quet ma vach hoac QR code san pham khi ban hang. Ung dung tim san pha
 3. Khi doc duoc ma, ung dung tim trong danh sach `products` local.
 4. Neu tim thay san pham:
    - Lay `name`.
-   - Lay `price`.
-   - Them vao gio hang hien tai.
-   - Neu san pham da co trong gio hang, tang so luong.
+   - Lay danh sach don vi gia.
+   - Neu san pham co mot don vi, them truc tiep vao gio hang.
+   - Neu san pham co nhieu don vi, hien dialog chon don vi truoc khi them vao gio hang.
+   - Neu san pham cung don vi da co trong gio hang, tang so luong.
 5. Ung dung tinh lai thanh tien tung dong.
 6. Ung dung tinh lai tong tien don hang.
 7. Hien danh sach san pham va tong tien cho nguoi dung.
@@ -270,7 +319,7 @@ Khuyen nghi phien ban dau:
 
 - `lineTotal = unitPrice * quantity`.
 - `totalAmount = tong lineTotal cua tat ca san pham trong gio hang`.
-- Gia tai thoi diem ban nen duoc copy vao `CartItem.unitPrice`.
+- Don vi va gia tai thoi diem ban nen duoc copy vao `CartItem.unitName` va `CartItem.unitPrice`.
 - Neu sau nay gia san pham thay doi, don hang hien tai khong bi thay doi ngoai y muon.
 
 ## 9. Luong nghiep vu: Hoan tat don hang
@@ -391,6 +440,7 @@ Chuc nang:
 - Hoan tat don hang.
 - In hoa don sau khi hoan tat.
 - In lai hoa don vua ban.
+- Doi ten tap hoa tren thanh tieu de app.
 
 ### 11.2. Man hinh Them/Sua san pham
 
@@ -400,7 +450,7 @@ Chuc nang:
 - Quet QR code.
 - Nhap ma vach thu cong.
 - Nhap ten san pham.
-- Nhap gia ban.
+- Nhap nhieu don vi ban va gia tuong ung.
 - Luu san pham.
 
 ### 11.3. Man hinh Danh sach san pham
@@ -443,6 +493,15 @@ Chuc nang:
 - Luu cau hinh may in.
 - In thu hoa don.
 
+### 11.7. Dialog Doi ten tap hoa
+
+Chuc nang:
+
+- Nguoi dung nhap ten tap hoa moi.
+- Ung dung luu ten nay vao local storage.
+- Thanh tieu de app cap nhat thanh `Tap Hoa <Ten moi nhap>`.
+- Hoa don in ra dung ten tap hoa moi.
+
 ## 12. Luong nghiep vu: Chia se va nhap file data
 
 ### 12.1. Mo ta
@@ -474,6 +533,7 @@ Quy tac:
 - Chi xuat san pham dang hoat dong.
 - Ma vach trong file van phai luu duoi dang `String`.
 - Gia tien trong file van luu bang so nguyen VND.
+- Moi san pham trong file nen co `unitPrices`; field `price` chi giu nhu gia mac dinh de tuong thich voi file cu.
 
 ### 12.3. Nhap file data
 
@@ -483,7 +543,8 @@ Quy tac:
    - Dung `fileType`.
    - `schemaVersion` duoc ho tro.
    - Co danh sach `products`.
-   - Tung san pham co `barcode`, `name`, `price`, `createdAt`.
+   - Tung san pham co `barcode`, `name`, `createdAt`.
+   - Tung san pham co `unitPrices` hop le; neu la file cu chi co `price`, app tu tao don vi mac dinh.
 4. Ung dung hien man hinh xac nhan nhap file.
 5. Nguoi dung bam "Nhap du lieu".
 6. Ung dung merge tung san pham vao local storage.
@@ -500,7 +561,7 @@ Neu `barcode` chua ton tai trong local storage:
 Neu `barcode` da ton tai trong local storage:
 
 - So sanh `createdAt` cua item trong file voi `createdAt` cua item local hien hanh.
-- Neu item trong file co `createdAt` moi hon item local, cap nhat `name` va `price` cua san pham local theo item trong file.
+- Neu item trong file co `createdAt` moi hon item local, cap nhat `name` va `unitPrices` cua san pham local theo item trong file.
 - Neu item local co `createdAt` moi hon hoac bang item trong file, giu nguyen du lieu local.
 
 Neu trong chinh file nhap co nhieu item cung `barcode`:
@@ -512,7 +573,8 @@ Neu trong chinh file nhap co nhieu item cung `barcode`:
 Du lieu duoc cap nhat khi item trong file thang:
 
 - `name`.
-- `price`.
+- `unitPrices`.
+- `price` mac dinh theo don vi dau tien, neu can giu field tuong thich.
 - `createdAt` theo item thang.
 - `updatedAt` la thoi diem merge hoac `updatedAt` cua item thang, tuy cach luu du lieu duoc chon.
 
@@ -525,21 +587,21 @@ Khong cap nhat:
 
 Du lieu local:
 
-| barcode | name | price | createdAt |
+| barcode | name | unitPrices | createdAt |
 | --- | --- | --- | --- |
-| 893000001 | Sua hop A | 12000 | 2026-05-01T08:00:00 |
+| 893000001 | Sua A | `hop: 12000`, `loc: 68000` | 2026-05-01T08:00:00 |
 
 Du lieu trong file:
 
-| barcode | name | price | createdAt |
+| barcode | name | unitPrices | createdAt |
 | --- | --- | --- | --- |
-| 893000001 | Sua hop A moi | 13000 | 2026-05-03T09:00:00 |
+| 893000001 | Sua A moi | `hop: 13000`, `loc: 72000`, `thung: 270000` | 2026-05-03T09:00:00 |
 
 Ket qua sau khi nhap:
 
-| barcode | name | price | Giai thich |
+| barcode | name | unitPrices | Giai thich |
 | --- | --- | --- | --- |
-| 893000001 | Sua hop A moi | 13000 | Item trong file co `createdAt` moi hon |
+| 893000001 | Sua A moi | `hop: 13000`, `loc: 72000`, `thung: 270000` | Item trong file co `createdAt` moi hon |
 
 ### 12.6. Truong hop ngoai le
 
@@ -576,7 +638,7 @@ Quy tac chon san pham hien hanh:
 
 1. Gom nhom san pham theo `barcode`.
 2. Trong moi nhom, uu tien item co `createdAt` moi nhat.
-3. `name` va `price` cua san pham hien hanh lay tu item co `createdAt` moi nhat.
+3. `name` va `unitPrices` cua san pham hien hanh lay tu item co `createdAt` moi nhat.
 4. Neu `createdAt` bang nhau, uu tien item co `updatedAt` moi nhat.
 5. Neu van bang nhau, uu tien item co `id` lon hon hoac item duoc doc sau cung.
 
@@ -595,7 +657,7 @@ Luu y:
 
 ## 15. Quy tac luu gia tien
 
-Gia tien nen luu bang so nguyen theo don vi VND.
+Gia tien theo tung don vi nen luu bang so nguyen theo don vi VND.
 
 Vi du:
 
@@ -604,6 +666,16 @@ Vi du:
 - Khi hien thi, format thanh `12.000 VND`.
 
 Khong nen luu gia tien bang chuoi da format nhu `12.000 VND`, vi se kho tinh toan.
+
+Moi san pham co the co nhieu don vi gia. Vi du:
+
+| Don vi | Gia |
+| --- | --- |
+| hop | 12000 |
+| loc | 68000 |
+| thung | 270000 |
+
+Khi ban hang, app phai luu snapshot `unitName` va `unitPrice` vao dong gio hang/hoa don, khong chi luu gia mac dinh cua san pham.
 
 ## 16. Bao mat va rieng tu
 
@@ -647,11 +719,13 @@ Ung dung khong bat buoc can:
 ## 19. Business rules tom tat
 
 - Moi `barcode` chi hien thi mot san pham hien hanh cho nguoi dung.
-- Neu co nhieu item cung `barcode`, `name` va `price` lay tu item co `createdAt` moi nhat.
+- Neu co nhieu item cung `barcode`, `name` va `unitPrices` lay tu item co `createdAt` moi nhat.
 - Ma vach/QR phai luu duoi dang `String`.
 - Ten san pham bat buoc phai co.
-- Gia san pham phai la so khong am.
-- Khi quet ban hang, neu san pham da co trong gio hang thi tang so luong.
+- San pham phai co it nhat mot don vi gia.
+- Gia cua moi don vi phai la so khong am.
+- Khi quet ban hang, neu san pham co nhieu don vi thi phai chon don vi truoc khi them vao gio hang.
+- Khi quet ban hang, neu cung san pham va cung don vi da co trong gio hang thi tang so luong.
 - Tong tien don hang bang tong thanh tien tung san pham.
 - Don hang rong khong duoc hoan tat.
 - App phai hoat dong offline voi du lieu da luu local.
@@ -680,8 +754,8 @@ Trach nhiem:
 Ham nghiep vu goi y:
 
 ```text
-createProduct(barcode, name, price)
-updateProduct(productId, name, price)
+createProduct(barcode, name, unitPrices)
+updateProduct(productId, barcode, name, unitPrices)
 deleteProduct(productId)
 findProductByBarcode(barcode)
 findLatestProductByBarcode(barcode)
@@ -702,10 +776,10 @@ Trach nhiem:
 Ham nghiep vu goi y:
 
 ```text
-addProductToCart(product)
-increaseQuantity(productId)
-decreaseQuantity(productId)
-removeItem(productId)
+addProductToCart(product, unitPrice)
+increaseQuantity(lineKey)
+decreaseQuantity(lineKey)
+removeItem(lineKey)
 clearCart()
 calculateTotal()
 ```
@@ -741,6 +815,22 @@ Ham nghiep vu goi y:
 ```text
 getPrinterSettings()
 savePrinterSettings(settings)
+```
+
+### StoreSettingsService
+
+Trach nhiem:
+
+- Luu ten tap hoa local.
+- Doc ten tap hoa local.
+- Tra ve tieu de hien thi dang `Tap Hoa <Ten moi nhap>`.
+
+Ham nghiep vu goi y:
+
+```text
+getStoreSettings()
+saveShopName(shopName)
+getDisplayTitle()
 ```
 
 ### ReceiptPrinterService
@@ -801,6 +891,25 @@ CREATE INDEX idx_products_barcode_created_at
 ON products (barcode, created_at DESC);
 ```
 
+`products.price` la gia mac dinh theo don vi dau tien, giu lai de tuong thich voi du lieu/file cu. Danh sach gia dung that su nam o bang `product_unit_prices`.
+
+### product_unit_prices
+
+```sql
+CREATE TABLE product_unit_prices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL,
+  unit_name TEXT NOT NULL,
+  price INTEGER NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (product_id) REFERENCES products(id)
+);
+```
+
+Moi san pham can co it nhat mot dong trong `product_unit_prices`. Khi sua san pham, co the xoa va ghi lai danh sach don vi theo `sort_order`.
+
 Neu muon giu database gon hon, co the them UNIQUE cho `barcode` va ap dung rule merge truoc khi ghi DB. Neu cho phep DB luu nhieu item cung `barcode`, moi cau query lay san pham hien hanh phai sap xep theo `created_at DESC`.
 
 Query tim san pham hien hanh theo ma vach:
@@ -833,6 +942,7 @@ CREATE TABLE sale_items (
   product_id INTEGER,
   barcode TEXT NOT NULL,
   name TEXT NOT NULL,
+  unit_name TEXT NOT NULL DEFAULT 'Don vi',
   unit_price INTEGER NOT NULL,
   quantity INTEGER NOT NULL,
   line_total INTEGER NOT NULL,
@@ -855,23 +965,37 @@ CREATE TABLE printer_settings (
 );
 ```
 
+### store_settings
+
+```sql
+CREATE TABLE store_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  shop_name TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL
+);
+```
+
 ## 22. Dieu kien hoan thanh phien ban dau
 
 Phien ban dau duoc xem la dat yeu cau khi:
 
 - Nguoi dung quet duoc ma vach san pham.
-- Nguoi dung them duoc san pham voi ten va gia.
+- Nguoi dung them duoc san pham voi ten, mot hoac nhieu don vi va gia tuong ung.
 - San pham duoc luu local tren thiet bi.
 - Dong app mo lai van con du lieu san pham.
-- Nguoi dung quet ma vach khi ban hang va lay duoc ten/gia.
-- Nguoi dung quet QR code khi ban hang va lay duoc ten/gia.
+- Nguoi dung quet ma vach khi ban hang va lay duoc ten/gia theo don vi.
+- Nguoi dung quet QR code khi ban hang va lay duoc ten/gia theo don vi.
+- Neu san pham co nhieu don vi, nguoi dung chon dung don vi truoc khi them vao don hang.
 - Nguoi dung them nhieu san pham vao mot don hang.
 - Ung dung tinh dung tong tien.
 - App van dung duoc khi khong co internet.
 - Nguoi dung xuat duoc file data san pham.
 - Nguoi dung khac dang cai app co the mo file data va nhap vao may.
-- Khi trung ma vach, ten va gia san pham lay theo item co `createdAt` moi hon.
+- Khi trung ma vach, ten va danh sach gia theo don vi lay theo item co `createdAt` moi hon.
 - Nguoi dung cau hinh duoc may in WiFi bang IP/port.
 - Nguoi dung cau hinh duoc may in Bluetooth da ghep doi.
 - Nguoi dung in thu duoc hoa don.
 - Sau khi hoan tat don hang, nguoi dung co the in hoa don hoac in lai hoa don vua ban.
+- Nguoi dung nhap duoc ten tap hoa moi.
+- App hien thi tieu de `Tap Hoa <Ten moi nhap>` sau khi luu ten.
+- Hoa don in ra dung ten tap hoa da nhap.
