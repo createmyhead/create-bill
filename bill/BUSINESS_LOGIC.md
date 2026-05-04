@@ -5,8 +5,9 @@
 Ung dung Android chay local tren dien thoai, dung cho cua hang tap hoa nho de:
 
 - Nhap thong tin san pham bang ma vach.
+- Nhap thong tin san pham bang QR code.
 - Luu ten san pham va gia tien vao local storage cua thiet bi.
-- Khi ban hang, quet ma vach de tim san pham.
+- Khi ban hang, quet ma vach hoac QR code de tim san pham.
 - Hien thi ten san pham va gia ban tu du lieu da luu.
 - Chia se file data san pham cho nguoi dung khac dang cai app.
 - Hoat dong duoc khi khong co internet.
@@ -20,8 +21,8 @@ Trong phien ban dau, ung dung tap trung vao:
 - Quan ly danh sach san pham.
 - Them moi san pham.
 - Sua thong tin san pham.
-- Tim san pham bang ma vach.
-- Quet ma vach khi ban hang.
+- Tim san pham bang ma vach hoac QR code.
+- Quet ma vach hoac QR code khi ban hang.
 - Tao danh sach san pham trong don hang hien tai.
 - Tinh tong tien don hang.
 - Xuat file data san pham tu may hien tai.
@@ -44,7 +45,7 @@ Nguoi dung chinh la chu cua hang hoac nhan vien ban hang.
 
 Nguoi dung co the:
 
-- Quet ma vach tren bao bi san pham.
+- Quet ma vach/QR tren bao bi san pham.
 - Nhap ten san pham.
 - Nhap gia ban.
 - Luu san pham vao may.
@@ -62,7 +63,7 @@ San pham la du lieu cot loi cua ung dung.
 | Truong | Kieu du lieu | Bat buoc | Mo ta |
 | --- | --- | --- | --- |
 | id | String/Integer | Co | Ma dinh danh noi bo cua san pham |
-| barcode | String | Co | Ma vach cua san pham |
+| barcode | String | Co | Ma nhan dien san pham, co the la ma vach 1D hoac QR |
 | name | String | Co | Ten san pham |
 | price | Integer/Decimal | Co | Gia ban cua san pham |
 | createdAt | DateTime | Co | Thoi diem tao san pham |
@@ -74,6 +75,7 @@ Quy tac:
 - Ve mat hien thi va ban hang, moi `barcode` chi nen dai dien cho mot san pham hien hanh.
 - Khi nhap file data neu co nhieu item cung `barcode`, ban ghi co `createdAt` moi hon la ban ghi thang; `name` va `price` lay tu ban ghi do.
 - Neu local storage tam thoi co nhieu dong cung `barcode`, moi truy van san pham phai lay dong co `createdAt` moi nhat trong nhom `barcode`.
+- QR code co the chua chu, so, URL hoac ky tu dac biet; vi vay `barcode` luon phai luu bang `String`, khong ep kieu so.
 - `name` khong duoc rong.
 - `price` phai lon hon hoac bang 0.
 - Neu san pham bi xoa, nen dung xoa mem bang `isActive = false` de tranh mat lich su ban hang sau nay.
@@ -167,18 +169,19 @@ Khuyen nghi cho app nay:
 - Dung SharedPreferences cho cau hinh nhu tien te, may quet mac dinh, ngay khoi tao app.
 - Khi chia se du lieu, nen xuat ra file JSON co duoi file rieng, vi du `.billdata`, thay vi chia se truc tiep file database noi bo.
 - Khi nhap file, app doc file JSON, validate cau truc, sau do merge vao local storage.
+- Ma nhan dien san pham duoc luu trong truong `barcode`, nhung gia tri co the den tu ma vach 1D hoac QR code.
 
 ## 6. Luong nghiep vu: Them san pham
 
 ### 6.1. Mo ta
 
-Nguoi dung them san pham moi bang cach quet ma vach, nhap ten va gia tien.
+Nguoi dung them san pham moi bang cach quet ma vach/QR, nhap ten va gia tien.
 
 ### 6.2. Cac buoc xu ly
 
 1. Nguoi dung chon man hinh "Them san pham".
-2. Ung dung mo camera de quet ma vach.
-3. Sau khi doc duoc ma vach, ung dung kiem tra ma vach trong local storage.
+2. Ung dung mo camera de quet ma vach hoac QR code.
+3. Sau khi doc duoc ma, ung dung kiem tra ma trong local storage.
 4. Neu ma vach chua ton tai, hien form nhap:
    - Ma vach.
    - Ten san pham.
@@ -202,7 +205,7 @@ Khi luu san pham:
 
 | Tinh huong | Cach xu ly |
 | --- | --- |
-| Khong quet duoc ma vach | Cho phep nguoi dung nhap ma vach thu cong |
+| Khong quet duoc ma vach/QR | Cho phep nguoi dung nhap ma thu cong |
 | Ma vach da ton tai | Hien thong tin san pham da co va cho phep sua |
 | Gia tien khong hop le | Hien loi va khong cho luu |
 | Local storage loi | Hien thong bao khong luu duoc, cho phep thu lai |
@@ -233,13 +236,13 @@ Nguoi dung co the cap nhat ten hoac gia san pham da luu.
 
 ### 8.1. Mo ta
 
-Nguoi dung quet ma vach san pham khi ban hang. Ung dung tim san pham trong local storage va dua vao don hang hien tai.
+Nguoi dung quet ma vach hoac QR code san pham khi ban hang. Ung dung tim san pham trong local storage va dua vao don hang hien tai.
 
 ### 8.2. Cac buoc xu ly
 
 1. Nguoi dung vao man hinh "Ban hang".
-2. Ung dung mo camera quet ma vach.
-3. Khi doc duoc ma vach, ung dung tim trong danh sach `products` local.
+2. Ung dung mo camera quet ma vach hoac QR code.
+3. Khi doc duoc ma, ung dung tim trong danh sach `products` local.
 4. Neu tim thay san pham:
    - Lay `name`.
    - Lay `price`.
@@ -380,6 +383,7 @@ Hoa don nen co:
 Chuc nang:
 
 - Quet ma vach.
+- Quet QR code.
 - Hien danh sach san pham trong gio hang.
 - Tang/giam so luong.
 - Xoa san pham khoi gio hang.
@@ -393,6 +397,7 @@ Chuc nang:
 Chuc nang:
 
 - Quet ma vach.
+- Quet QR code.
 - Nhap ma vach thu cong.
 - Nhap ten san pham.
 - Nhap gia ban.
@@ -548,20 +553,20 @@ Ket qua sau khi nhap:
 
 ## 13. Quy tac tim kiem san pham
 
-Khi quet ma vach:
+Khi quet ma vach hoac QR code:
 
-1. Chuan hoa ma vach doc duoc.
+1. Chuan hoa ma doc duoc.
 2. Tim san pham co `barcode` trung khop.
 3. Chi lay san pham co `isActive = true`.
 4. Neu co nhieu san pham cung `barcode`, lay san pham co `createdAt` moi nhat.
 5. Neu co ket qua, tra ve san pham.
 6. Neu khong co ket qua, tra ve trang thai `NOT_FOUND`.
 
-Chuan hoa ma vach:
+Chuan hoa ma:
 
 - Cat khoang trang dau/cuoi.
-- Khong tu y doi so trong ma vach.
-- Luu ma vach duoi dang chuoi `String` de tranh mat so 0 o dau.
+- Khong tu y doi noi dung ma, vi QR co the chua chu, so, URL hoac ky tu dac biet.
+- Luu ma duoi dang chuoi `String` de tranh mat so 0 o dau va giu nguyen noi dung QR.
 
 ## 14. Quy tac gop du lieu khi trung ma vach
 
@@ -643,7 +648,7 @@ Ung dung khong bat buoc can:
 
 - Moi `barcode` chi hien thi mot san pham hien hanh cho nguoi dung.
 - Neu co nhieu item cung `barcode`, `name` va `price` lay tu item co `createdAt` moi nhat.
-- Ma vach phai luu duoi dang `String`.
+- Ma vach/QR phai luu duoi dang `String`.
 - Ten san pham bat buoc phai co.
 - Gia san pham phai la so khong am.
 - Khi quet ban hang, neu san pham da co trong gio hang thi tang so luong.
@@ -859,6 +864,7 @@ Phien ban dau duoc xem la dat yeu cau khi:
 - San pham duoc luu local tren thiet bi.
 - Dong app mo lai van con du lieu san pham.
 - Nguoi dung quet ma vach khi ban hang va lay duoc ten/gia.
+- Nguoi dung quet QR code khi ban hang va lay duoc ten/gia.
 - Nguoi dung them nhieu san pham vao mot don hang.
 - Ung dung tinh dung tong tien.
 - App van dung duoc khi khong co internet.

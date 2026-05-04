@@ -92,7 +92,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             context: context,
             builder: (context) {
               return AlertDialog(
-                title: const Text('Mã vạch đã có'),
+                title: const Text('Mã vạch/QR đã có'),
                 content: Text(
                   '${existing.name}\n${formatVnd(existing.price)}\n\n'
                   'Bạn muốn cập nhật sản phẩm này không?',
@@ -163,7 +163,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               TextFormField(
                 controller: _barcodeController,
                 decoration: InputDecoration(
-                  labelText: 'Mã vạch',
+                  labelText: 'Mã vạch hoặc QR',
                   prefixIcon: const Icon(Icons.qr_code_2),
                   suffixIcon: IconButton(
                     tooltip: 'Quét mã',
@@ -171,11 +171,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     icon: const Icon(Icons.document_scanner),
                   ),
                 ),
-                keyboardType: TextInputType.number,
+                keyboardType: TextInputType.text,
                 textInputAction: TextInputAction.next,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Nhập mã vạch';
+                    return 'Nhập mã vạch hoặc QR';
                   }
                   return null;
                 },

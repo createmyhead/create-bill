@@ -128,7 +128,7 @@ class _DataShareScreenState extends State<DataShareScreen> {
                         Icon(Icons.merge_type, color: colorScheme.primary),
                         const SizedBox(width: 8),
                         Text(
-                          'Luật khi trùng mã vạch',
+                          'Luật khi trùng mã vạch/QR',
                           style: textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -137,7 +137,7 @@ class _DataShareScreenState extends State<DataShareScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Nếu local và file có cùng mã vạch, app so sánh thời gian tạo. '
+                      'Nếu local và file có cùng mã vạch/QR, app so sánh thời gian tạo. '
                       'Sản phẩm có thời gian tạo mới hơn sẽ được dùng cho tên và giá.',
                     ),
                   ],

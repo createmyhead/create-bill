@@ -106,7 +106,7 @@ class ProductsScreenState extends State<ProductsScreen> {
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  labelText: 'Tìm theo tên hoặc mã vạch',
+                  labelText: 'Tìm theo tên, mã vạch hoặc QR',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchController.text.isEmpty
                       ? null

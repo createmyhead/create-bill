@@ -14,6 +14,8 @@ class ScannerScreen extends StatefulWidget {
 class _ScannerScreenState extends State<ScannerScreen> {
   final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
+    formats: const <BarcodeFormat>[BarcodeFormat.all],
+    autoZoom: true,
   );
   bool _finished = false;
   final _manualController = TextEditingController();
@@ -120,7 +122,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   child: _ManualBarcodeInput(
                     controller: _manualController,
                     onSubmit: _submitManual,
-                    message: 'Camera không khả dụng. Nhập mã vạch thủ công.',
+                    message:
+                        'Camera không khả dụng. Nhập mã vạch hoặc QR thủ công.',
                   ),
                 ),
               );
@@ -149,7 +152,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
-                  'Đưa mã vạch vào khung để quét',
+                  'Đưa mã vạch hoặc QR vào khung để quét',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
@@ -188,7 +191,7 @@ class _ManualBarcodeInput extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            message ?? 'Nhập mã vạch để tiếp tục',
+            message ?? 'Nhập mã vạch hoặc QR để tiếp tục',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
@@ -196,10 +199,10 @@ class _ManualBarcodeInput extends StatelessWidget {
           TextField(
             controller: controller,
             autofocus: true,
-            keyboardType: TextInputType.number,
+            keyboardType: TextInputType.text,
             textInputAction: TextInputAction.done,
             decoration: const InputDecoration(
-              labelText: 'Mã vạch',
+              labelText: 'Mã vạch hoặc QR',
               prefixIcon: Icon(Icons.keyboard),
             ),
             onSubmitted: (_) => onSubmit(),

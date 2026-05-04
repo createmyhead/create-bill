@@ -54,13 +54,13 @@ class _SaleScreenState extends State<SaleScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Nhập mã vạch'),
+          title: const Text('Nhập mã vạch hoặc QR'),
           content: TextField(
             controller: controller,
             autofocus: true,
-            keyboardType: TextInputType.number,
+            keyboardType: TextInputType.text,
             decoration: const InputDecoration(
-              labelText: 'Mã vạch',
+              labelText: 'Mã vạch hoặc QR',
               prefixIcon: Icon(Icons.qr_code_2),
             ),
             onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
@@ -124,7 +124,7 @@ class _SaleScreenState extends State<SaleScreen> {
       builder: (context) {
         return AlertDialog(
           title: const Text('Chưa có sản phẩm'),
-          content: Text('Mã vạch $barcode chưa có trong dữ liệu local.'),
+          content: Text('Mã vạch/QR $barcode chưa có trong dữ liệu local.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -291,7 +291,7 @@ class _SaleScreenState extends State<SaleScreen> {
                       ),
                       const SizedBox(width: 10),
                       IconButton.filledTonal(
-                        tooltip: 'Nhập mã vạch',
+                        tooltip: 'Nhập mã vạch hoặc QR',
                         onPressed: _enterBarcodeManually,
                         icon: const Icon(Icons.keyboard),
                       ),
