@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -15,9 +16,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   bool _finished = false;
+  final _manualController = TextEditingController();
 
   @override
   void dispose() {
+    _manualController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -40,13 +43,53 @@ class _ScannerScreenState extends State<ScannerScreen> {
       return;
     }
 
+    _finish(value);
+  }
+
+  Future<void> _finish(String value) async {
     _finished = true;
+    try {
+      await _controller.stop();
+    } on Object {
+      // Camera may already be stopped on web/simulator or during route pop.
+    }
+
+    if (mounted) {
+      Navigator.of(context).pop(value);
+    }
+  }
+
+  void _submitManual() {
+    final value = _manualController.text.trim();
+    if (value.isEmpty) {
+      return;
+    }
     Navigator.of(context).pop(value);
+  }
+
+  bool get _canUseCamera {
+    if (kIsWeb) {
+      return false;
+    }
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
   }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+
+    if (!_canUseCamera) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: SafeArea(
+          child: _ManualBarcodeInput(
+            controller: _manualController,
+            onSubmit: _submitManual,
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -66,7 +109,23 @@ class _ScannerScreenState extends State<ScannerScreen> {
       ),
       body: Stack(
         children: [
-          MobileScanner(controller: _controller, onDetect: _handleDetect),
+          MobileScanner(
+            controller: _controller,
+            onDetect: _handleDetect,
+            onDetectError: (_, _) {},
+            errorBuilder: (context, error) {
+              return ColoredBox(
+                color: colorScheme.surface,
+                child: SafeArea(
+                  child: _ManualBarcodeInput(
+                    controller: _manualController,
+                    onSubmit: _submitManual,
+                    message: 'Camera không khả dụng. Nhập mã vạch thủ công.',
+                  ),
+                ),
+              );
+            },
+          ),
           Align(
             alignment: Alignment.center,
             child: Container(
@@ -96,6 +155,60 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ManualBarcodeInput extends StatelessWidget {
+  const _ManualBarcodeInput({
+    required this.controller,
+    required this.onSubmit,
+    this.message,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onSubmit;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(
+            Icons.qr_code_2,
+            size: 52,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            message ?? 'Nhập mã vạch để tiếp tục',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'Mã vạch',
+              prefixIcon: Icon(Icons.keyboard),
+            ),
+            onSubmitted: (_) => onSubmit(),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onSubmit,
+            icon: const Icon(Icons.check),
+            label: const Text('Dùng mã này'),
           ),
         ],
       ),

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 import 'services/app_database.dart';
 import 'services/data_share_service.dart';
+import 'services/printer_settings_service.dart';
 import 'services/product_service.dart';
+import 'services/receipt_printer_service.dart';
 import 'services/sale_service.dart';
 
 void main() {
@@ -13,12 +15,15 @@ void main() {
   final productService = ProductService(appDatabase);
   final saleService = SaleService(appDatabase);
   final dataShareService = DataShareService(productService);
+  final printerSettingsService = PrinterSettingsService(appDatabase);
+  final receiptPrinterService = ReceiptPrinterService(printerSettingsService);
 
   runApp(
     BillApp(
       productService: productService,
       saleService: saleService,
       dataShareService: dataShareService,
+      receiptPrinterService: receiptPrinterService,
     ),
   );
 }
@@ -29,11 +34,13 @@ class BillApp extends StatelessWidget {
     required this.productService,
     required this.saleService,
     required this.dataShareService,
+    required this.receiptPrinterService,
   });
 
   final ProductService productService;
   final SaleService saleService;
   final DataShareService dataShareService;
+  final ReceiptPrinterService receiptPrinterService;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +87,7 @@ class BillApp extends StatelessWidget {
         productService: productService,
         saleService: saleService,
         dataShareService: dataShareService,
+        receiptPrinterService: receiptPrinterService,
       ),
     );
   }

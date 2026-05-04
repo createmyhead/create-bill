@@ -27,6 +27,7 @@ Trong phien ban dau, ung dung tap trung vao:
 - Xuat file data san pham tu may hien tai.
 - Nhap file data san pham tu nguoi dung khac.
 - Gop du lieu san pham khi trung ma vach.
+- In hoa don ban hang bang may in nhiet ESC/POS qua WiFi hoac Bluetooth.
 
 Chua xu ly:
 
@@ -35,6 +36,7 @@ Chua xu ly:
 - Quan ly nhieu chi nhanh.
 - Quan ly ton kho phuc tap.
 - Thanh toan online.
+- In hoa don qua may in khong ho tro ESC/POS.
 
 ## 3. Doi tuong nguoi dung
 
@@ -108,7 +110,29 @@ Don hang da hoan tat.
 
 Trong phien ban dau, co the chua can luu lich su `Sale`. Neu can xem lai don hang, nen luu them bang/collection `sales`.
 
-### 4.4. DataShareFile
+### 4.4. PrinterSettings
+
+Cau hinh may in hoa don luu local tren thiet bi.
+
+| Truong | Kieu du lieu | Bat buoc | Mo ta |
+| --- | --- | --- | --- |
+| connectionType | String | Co | `wifi` hoac `bluetooth` |
+| wifiIp | String | Khong | Dia chi IP may in WiFi |
+| wifiPort | Integer | Khong | Port may in WiFi, mac dinh `9100` |
+| bluetoothName | String | Khong | Ten may in Bluetooth da chon |
+| bluetoothAddress | String | Khong | MAC/address may in Bluetooth |
+| paperWidthChars | Integer | Co | So ky tu moi dong, thuong la `32` cho 58mm hoac `48` cho 80mm |
+| updatedAt | DateTime | Co | Thoi diem cap nhat cau hinh |
+
+Quy tac:
+
+- Neu `connectionType = wifi`, bat buoc co `wifiIp` va `wifiPort`.
+- Neu `connectionType = bluetooth`, bat buoc co `bluetoothAddress`.
+- May in Bluetooth nen duoc ghep doi trong cai dat Android truoc khi chon trong app.
+- Hoa don nen duoc render thanh ESC/POS bytes truoc khi gui den may in.
+- Ten san pham tieng Viet nen duoc bo dau khi in text ESC/POS de tuong thich voi nhieu may in nhiet pho thong.
+
+### 4.5. DataShareFile
 
 File data dung de chia se danh sach san pham giua cac thiet bi dang cai app.
 
@@ -259,17 +283,99 @@ Nguoi dung xac nhan don hang sau khi da quet xong san pham.
 3. Ung dung tinh lai tong tien.
 4. Nguoi dung bam "Hoan tat".
 5. Neu co luu lich su, ung dung tao ban ghi `Sale`.
-6. Ung dung xoa gio hang hien tai va quay ve trang ban hang moi.
+6. Ung dung tao snapshot hoa don vua ban de co the in ngay.
+7. Ung dung xoa gio hang hien tai va quay ve trang ban hang moi.
+8. Ung dung hien tuy chon in hoa don hoac in lai hoa don vua ban.
 
 ### 9.3. Quy tac
 
 - Khong cho hoan tat don hang rong.
 - Neu so luong san pham bang 0, xoa san pham khoi gio hang.
 - Tong tien khong duoc am.
+- Hoa don chi duoc in sau khi don hang da hoan tat thanh cong.
+- Gia tren hoa don la gia tai thoi diem ban, khong lay lai gia moi tu san pham.
 
-## 10. Man hinh chinh
+## 10. Luong nghiep vu: In hoa don
 
-### 10.1. Man hinh Ban hang
+### 10.1. Mo ta
+
+Nguoi dung co the in hoa don ban hang bang may in nhiet ESC/POS qua WiFi hoac Bluetooth.
+
+### 10.2. Cau hinh may in WiFi
+
+1. Nguoi dung vao man hinh "May in".
+2. Chon kieu ket noi `WiFi`.
+3. Nhap IP may in, vi du `192.168.1.50`.
+4. Nhap port, mac dinh `9100`.
+5. Chon kho giay `58mm` hoac `80mm`.
+6. Bam luu cau hinh.
+7. Co the bam "In thu" de kiem tra ket noi.
+
+Quy tac:
+
+- Dien thoai va may in WiFi phai cung mang noi bo.
+- App gui ESC/POS bytes den IP/port may in bang TCP socket.
+- Neu khong ket noi duoc trong thoi gian cho phep, hien thong bao loi.
+
+### 10.3. Cau hinh may in Bluetooth
+
+1. Nguoi dung ghep doi may in Bluetooth trong cai dat Android.
+2. Nguoi dung vao man hinh "May in".
+3. Chon kieu ket noi `Bluetooth`.
+4. Cap quyen Bluetooth/Nearby devices neu app yeu cau.
+5. Tai danh sach thiet bi da ghep doi.
+6. Chon may in can dung.
+7. Chon kho giay `58mm` hoac `80mm`.
+8. Bam luu cau hinh.
+9. Co the bam "In thu" de kiem tra ket noi.
+
+Quy tac:
+
+- App chi hien cac may Bluetooth da ghep doi hoac may plugin co the doc duoc.
+- Neu Bluetooth dang tat, hien thong bao yeu cau bat Bluetooth.
+- Neu chua cap quyen, hien thong bao yeu cau cap quyen.
+
+### 10.4. In hoa don sau khi ban
+
+1. Nguoi dung quet san pham va hoan tat don hang.
+2. Ung dung luu don hang vao local storage.
+3. Ung dung tao `SaleReceipt` tu danh sach san pham vua ban.
+4. Nguoi dung bam "In" hoac "In lai".
+5. Ung dung doc `PrinterSettings`.
+6. Ung dung render hoa don thanh ESC/POS bytes.
+7. Neu cau hinh la WiFi, gui bytes den IP/port may in.
+8. Neu cau hinh la Bluetooth, ket noi may in Bluetooth va gui bytes.
+9. Ung dung thong bao da gui lenh in hoac hien loi neu that bai.
+
+### 10.5. Noi dung hoa don
+
+Hoa don nen co:
+
+- Ten cua hang.
+- Tieu de hoa don.
+- So hoa don.
+- Thoi gian ban.
+- Danh sach san pham.
+- So luong.
+- Don gia.
+- Thanh tien.
+- Tong tien.
+- Loi cam on.
+
+### 10.6. Truong hop ngoai le
+
+| Tinh huong | Cach xu ly |
+| --- | --- |
+| Chua cau hinh may in | Huong dan nguoi dung vao man hinh "May in" |
+| May in WiFi khong ket noi duoc | Kiem tra IP, port, mang WiFi va nguon may in |
+| Bluetooth dang tat | Yeu cau nguoi dung bat Bluetooth |
+| Chua cap quyen Bluetooth | Yeu cau cap quyen Nearby devices/Bluetooth |
+| May in Bluetooth chua ghep doi | Huong dan ghep doi trong cai dat Android |
+| In loi giua chung | Hien loi va cho phep bam in lai |
+
+## 11. Man hinh chinh
+
+### 11.1. Man hinh Ban hang
 
 Chuc nang:
 
@@ -279,8 +385,10 @@ Chuc nang:
 - Xoa san pham khoi gio hang.
 - Hien tong tien.
 - Hoan tat don hang.
+- In hoa don sau khi hoan tat.
+- In lai hoa don vua ban.
 
-### 10.2. Man hinh Them/Sua san pham
+### 11.2. Man hinh Them/Sua san pham
 
 Chuc nang:
 
@@ -290,7 +398,7 @@ Chuc nang:
 - Nhap gia ban.
 - Luu san pham.
 
-### 10.3. Man hinh Danh sach san pham
+### 11.3. Man hinh Danh sach san pham
 
 Chuc nang:
 
@@ -299,7 +407,7 @@ Chuc nang:
 - Sua san pham.
 - Xoa mem san pham.
 
-### 10.4. Man hinh Lich su ban hang
+### 11.4. Man hinh Lich su ban hang
 
 Chuc nang tuy chon:
 
@@ -307,7 +415,7 @@ Chuc nang tuy chon:
 - Xem chi tiet don hang.
 - Xem tong tien theo ngay.
 
-### 10.5. Man hinh Chia se du lieu
+### 11.5. Man hinh Chia se du lieu
 
 Chuc nang:
 
@@ -318,9 +426,21 @@ Chuc nang:
 - Xac nhan nhap file vao local storage.
 - Hien ket qua nhap: so san pham them moi, so san pham cap nhat, so san pham bo qua.
 
-## 11. Luong nghiep vu: Chia se va nhap file data
+### 11.6. Man hinh May in
 
-### 11.1. Mo ta
+Chuc nang:
+
+- Chon kieu ket noi WiFi hoac Bluetooth.
+- Nhap IP/port may in WiFi.
+- Tai danh sach may in Bluetooth da ghep doi.
+- Chon may in Bluetooth.
+- Chon kho giay 58mm hoac 80mm.
+- Luu cau hinh may in.
+- In thu hoa don.
+
+## 12. Luong nghiep vu: Chia se va nhap file data
+
+### 12.1. Mo ta
 
 Nguoi dung co the xuat danh sach san pham tren may hien tai thanh mot file data, sau do gui file nay cho nguoi dung khac dang cai app.
 
@@ -328,7 +448,7 @@ Nguoi nhan mo file bang app va nhap du lieu vao local storage cua may minh.
 
 Day la chuc nang chia se file thu cong, khong phai dong bo cloud.
 
-### 11.2. Xuat file data
+### 12.2. Xuat file data
 
 1. Nguoi dung vao man hinh "Chia se du lieu".
 2. Nguoi dung bam "Xuat file data".
@@ -350,7 +470,7 @@ Quy tac:
 - Ma vach trong file van phai luu duoi dang `String`.
 - Gia tien trong file van luu bang so nguyen VND.
 
-### 11.3. Nhap file data
+### 12.3. Nhap file data
 
 1. Nguoi dung nhan file data tu nguoi khac.
 2. Nguoi dung mo file bang app.
@@ -364,7 +484,7 @@ Quy tac:
 6. Ung dung merge tung san pham vao local storage.
 7. Ung dung hien ket qua sau khi nhap.
 
-### 11.4. Quy tac merge khi nhap file
+### 12.4. Quy tac merge khi nhap file
 
 Khi nhap file data, app merge theo `barcode`.
 
@@ -396,7 +516,7 @@ Khong cap nhat:
 - Lich su ban hang da co.
 - Gia san pham trong don hang da hoan tat.
 
-### 11.5. Vi du merge
+### 12.5. Vi du merge
 
 Du lieu local:
 
@@ -416,7 +536,7 @@ Ket qua sau khi nhap:
 | --- | --- | --- | --- |
 | 893000001 | Sua hop A moi | 13000 | Item trong file co `createdAt` moi hon |
 
-### 11.6. Truong hop ngoai le
+### 12.6. Truong hop ngoai le
 
 | Tinh huong | Cach xu ly |
 | --- | --- |
@@ -426,7 +546,7 @@ Ket qua sau khi nhap:
 | Gia tien trong file khong hop le | Bo qua san pham do va ghi vao ket qua nhap |
 | Loi khi ghi local storage | Dung qua trinh nhap va thong bao loi |
 
-## 12. Quy tac tim kiem san pham
+## 13. Quy tac tim kiem san pham
 
 Khi quet ma vach:
 
@@ -443,7 +563,7 @@ Chuan hoa ma vach:
 - Khong tu y doi so trong ma vach.
 - Luu ma vach duoi dang chuoi `String` de tranh mat so 0 o dau.
 
-## 13. Quy tac gop du lieu khi trung ma vach
+## 14. Quy tac gop du lieu khi trung ma vach
 
 Day la rule bat buoc khi trong DB hoac trong file import co nhieu san pham cung ma vach.
 
@@ -468,7 +588,7 @@ Luu y:
 - Theo yeu cau phien ban nay, rule uu tien dung `createdAt`.
 - Neu sau nay muon gia/tien theo lan sua moi nhat, co the doi rule uu tien sang `updatedAt`.
 
-## 14. Quy tac luu gia tien
+## 15. Quy tac luu gia tien
 
 Gia tien nen luu bang so nguyen theo don vi VND.
 
@@ -480,7 +600,7 @@ Vi du:
 
 Khong nen luu gia tien bang chuoi da format nhu `12.000 VND`, vi se kho tinh toan.
 
-## 15. Bao mat va rieng tu
+## 16. Bao mat va rieng tu
 
 - Tat ca du lieu luu tren thiet bi cua nguoi dung.
 - Ung dung khong can internet cho chuc nang cot loi.
@@ -488,20 +608,22 @@ Khong nen luu gia tien bang chuoi da format nhu `12.000 VND`, vi se kho tinh toa
 - Neu sau nay co sao luu cloud, can thong bao ro cho nguoi dung.
 - Can xin quyen camera de quet ma vach.
 
-## 16. Quyen thiet bi
+## 17. Quyen thiet bi
 
 Ung dung can:
 
 - Quyen camera: dung de quet ma vach.
 - Quyen doc file/nhan file theo co che Android file picker hoac share intent, neu can.
+- Quyen internet/network: dung de gui lenh in den may in WiFi trong mang noi bo.
+- Quyen Bluetooth/Nearby devices: dung de ket noi may in Bluetooth.
+- Quyen vi tri voi Android cu: co the can khi doc thiet bi Bluetooth tren mot so may Android.
 
 Ung dung khong bat buoc can:
 
-- Quyen vi tri.
 - Quyen danh ba.
 - Quyen micro.
 
-## 17. Xu ly loi
+## 18. Xu ly loi
 
 | Loi | Cach xu ly |
 | --- | --- |
@@ -513,8 +635,11 @@ Ung dung khong bat buoc can:
 | File data khong hop le | Hien thong bao file khong dung dinh dang va khong nhap |
 | File data qua moi so voi app | Hien thong bao can cap nhat app |
 | Trung ma vach khi nhap file | Ap dung rule lay item co `createdAt` moi hon |
+| Chua cau hinh may in | Hien thong bao vao man hinh "May in" de cau hinh |
+| Khong ket noi duoc may in WiFi | Hien IP/port dang dung va yeu cau kiem tra mang |
+| Khong ket noi duoc may in Bluetooth | Yeu cau bat Bluetooth, cap quyen va ghep doi lai may in |
 
-## 18. Business rules tom tat
+## 19. Business rules tom tat
 
 - Moi `barcode` chi hien thi mot san pham hien hanh cho nguoi dung.
 - Neu co nhieu item cung `barcode`, `name` va `price` lay tu item co `createdAt` moi nhat.
@@ -528,8 +653,12 @@ Ung dung khong bat buoc can:
 - Gia trong don hang nen la gia tai thoi diem ban, khong phu thuoc vao gia san pham bi sua sau nay.
 - App cho phep xuat file data san pham va chia se cho nguoi dung khac dang cai app.
 - Khi nhap file data, app phai validate file truoc khi ghi vao local storage.
+- Hoa don chi in sau khi don hang duoc luu thanh cong.
+- App ho tro in hoa don ESC/POS qua WiFi va Bluetooth.
+- Cau hinh may in duoc luu local tren thiet bi.
+- Neu in that bai, don hang da ban khong bi huy.
 
-## 19. Goi y cau truc service
+## 20. Goi y cau truc service
 
 ### ProductService
 
@@ -583,6 +712,7 @@ Trach nhiem:
 - Hoan tat don hang.
 - Luu lich su don hang neu can.
 - Lay lich su don hang.
+- Tra ve snapshot hoa don vua ban de co the in.
 
 Ham nghiep vu goi y:
 
@@ -590,6 +720,42 @@ Ham nghiep vu goi y:
 completeSale(cartItems)
 getSalesByDate(date)
 getSaleDetail(saleId)
+```
+
+### PrinterSettingsService
+
+Trach nhiem:
+
+- Luu cau hinh may in local.
+- Doc cau hinh may in local.
+- Cap nhat kieu ket noi WiFi/Bluetooth.
+- Luu IP/port WiFi hoac Bluetooth address.
+
+Ham nghiep vu goi y:
+
+```text
+getPrinterSettings()
+savePrinterSettings(settings)
+```
+
+### ReceiptPrinterService
+
+Trach nhiem:
+
+- Render hoa don thanh ESC/POS bytes.
+- In hoa don qua WiFi.
+- Doc danh sach may in Bluetooth da ghep doi.
+- In hoa don qua Bluetooth.
+- In thu hoa don.
+
+Ham nghiep vu goi y:
+
+```text
+printReceipt(receipt)
+printTestReceipt()
+getPairedBluetoothPrinters()
+printByWifi(bytes, ip, port)
+printByBluetooth(bytes, bluetoothAddress)
 ```
 
 ### DataShareService
@@ -611,7 +777,7 @@ importProductData(file)
 mergeImportedProducts(products)
 ```
 
-## 20. Goi y database schema
+## 21. Goi y database schema
 
 ### products
 
@@ -669,7 +835,22 @@ CREATE TABLE sale_items (
 );
 ```
 
-## 21. Dieu kien hoan thanh phien ban dau
+### printer_settings
+
+```sql
+CREATE TABLE printer_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  connection_type TEXT NOT NULL,
+  wifi_ip TEXT NOT NULL DEFAULT '',
+  wifi_port INTEGER NOT NULL DEFAULT 9100,
+  bluetooth_name TEXT NOT NULL DEFAULT '',
+  bluetooth_address TEXT NOT NULL DEFAULT '',
+  paper_width_chars INTEGER NOT NULL DEFAULT 32,
+  updated_at TEXT NOT NULL
+);
+```
+
+## 22. Dieu kien hoan thanh phien ban dau
 
 Phien ban dau duoc xem la dat yeu cau khi:
 
@@ -684,3 +865,7 @@ Phien ban dau duoc xem la dat yeu cau khi:
 - Nguoi dung xuat duoc file data san pham.
 - Nguoi dung khac dang cai app co the mo file data va nhap vao may.
 - Khi trung ma vach, ten va gia san pham lay theo item co `createdAt` moi hon.
+- Nguoi dung cau hinh duoc may in WiFi bang IP/port.
+- Nguoi dung cau hinh duoc may in Bluetooth da ghep doi.
+- Nguoi dung in thu duoc hoa don.
+- Sau khi hoan tat don hang, nguoi dung co the in hoa don hoac in lai hoa don vua ban.

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/cart_item.dart';
 import '../models/product.dart';
+import '../models/sale_receipt.dart';
 import '../services/product_service.dart';
+import '../services/receipt_printer_service.dart';
 import '../services/sale_service.dart';
 import '../utils/formatters.dart';
 import 'product_form_screen.dart';
@@ -13,10 +15,12 @@ class SaleScreen extends StatefulWidget {
     super.key,
     required this.productService,
     required this.saleService,
+    required this.printerService,
   });
 
   final ProductService productService;
   final SaleService saleService;
+  final ReceiptPrinterService printerService;
 
   @override
   State<SaleScreen> createState() => _SaleScreenState();
@@ -25,6 +29,8 @@ class SaleScreen extends StatefulWidget {
 class _SaleScreenState extends State<SaleScreen> {
   final List<CartItem> _items = <CartItem>[];
   bool _completing = false;
+  bool _printing = false;
+  SaleReceipt? _lastReceipt;
 
   int get _totalAmount {
     return _items.fold<int>(0, (total, item) => total + item.lineTotal);
@@ -193,15 +199,24 @@ class _SaleScreenState extends State<SaleScreen> {
 
     setState(() => _completing = true);
     try {
-      final saleId = await widget.saleService.completeSale(List.of(_items));
+      final receipt = await widget.saleService.completeSale(List.of(_items));
       if (!mounted) {
         return;
       }
 
-      setState(_items.clear);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Đã hoàn tất đơn #$saleId')));
+      setState(() {
+        _lastReceipt = receipt;
+        _items.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Đã hoàn tất đơn #${receipt.saleId}'),
+          action: SnackBarAction(
+            label: 'In',
+            onPressed: () => _printReceipt(receipt),
+          ),
+        ),
+      );
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -212,6 +227,42 @@ class _SaleScreenState extends State<SaleScreen> {
     } finally {
       if (mounted) {
         setState(() => _completing = false);
+      }
+    }
+  }
+
+  Future<void> _printReceipt([SaleReceipt? receipt]) async {
+    final targetReceipt = receipt ?? _lastReceipt;
+    if (targetReceipt == null || _printing) {
+      return;
+    }
+
+    setState(() => _printing = true);
+    try {
+      await widget.printerService.printReceipt(targetReceipt);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Đã gửi lệnh in đơn #${targetReceipt.saleId}')),
+      );
+    } on ReceiptPrinterException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không in được hóa đơn: $error')));
+    } finally {
+      if (mounted) {
+        setState(() => _printing = false);
       }
     }
   }
@@ -227,21 +278,38 @@ class _SaleScreenState extends State<SaleScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
+              child: Column(
                 children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _scanAndAdd,
-                      icon: const Icon(Icons.document_scanner),
-                      label: const Text('Quét mã'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _scanAndAdd,
+                          icon: const Icon(Icons.document_scanner),
+                          label: const Text('Quét mã'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      IconButton.filledTonal(
+                        tooltip: 'Nhập mã vạch',
+                        onPressed: _enterBarcodeManually,
+                        icon: const Icon(Icons.keyboard),
+                      ),
+                    ],
+                  ),
+                  if (_lastReceipt != null && _items.isEmpty) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _printing ? null : () => _printReceipt(),
+                      icon: _printing
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.print),
+                      label: Text('In lại đơn #${_lastReceipt!.saleId}'),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  IconButton.filledTonal(
-                    tooltip: 'Nhập mã vạch',
-                    onPressed: _enterBarcodeManually,
-                    icon: const Icon(Icons.keyboard),
-                  ),
+                  ],
                 ],
               ),
             ),

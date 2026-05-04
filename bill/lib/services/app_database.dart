@@ -23,7 +23,7 @@ class AppDatabase {
     final dbPath = await getDatabasesPath();
     return openDatabase(
       p.join(dbPath, 'bill_local.db'),
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         final batch = db.batch();
 
@@ -66,8 +66,28 @@ CREATE TABLE sale_items (
 );
 ''');
 
+        batch.execute(_createPrinterSettingsTableSql);
+
         await batch.commit();
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(_createPrinterSettingsTableSql);
+        }
       },
     );
   }
+
+  static const _createPrinterSettingsTableSql = '''
+CREATE TABLE IF NOT EXISTS printer_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  connection_type TEXT NOT NULL,
+  wifi_ip TEXT NOT NULL DEFAULT '',
+  wifi_port INTEGER NOT NULL DEFAULT 9100,
+  bluetooth_name TEXT NOT NULL DEFAULT '',
+  bluetooth_address TEXT NOT NULL DEFAULT '',
+  paper_width_chars INTEGER NOT NULL DEFAULT 32,
+  updated_at TEXT NOT NULL
+);
+''';
 }
